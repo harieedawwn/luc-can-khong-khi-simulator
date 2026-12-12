@@ -1,11 +1,11 @@
 // Trạng thái S, gắn sự kiện giao diện, phím tắt, toàn màn hình, vòng lặp bước cố định.
-import { DEFAULTS, DT, MAX_FRAME_DT, SLOW, CD_CANOPY, CDA_CRATE, OBJ, fmt, fmtV, vghOf } from './config.js';
+import { DEFAULTS, DT, MAX_FRAME_DT, SLOW, SPEED, CD_CANOPY, CDA_CRATE, OBJ, fmt, fmtV, vghOf } from './config.js';
 import { build, step, forces, deploy } from './physics.js';
 import { drawStage, animating } from './renderer.js';
 import { drawGraph, legendHTML, pin, setBig } from './graph.js';
 import { sfxInit, sfxWind } from './audio.js';
 
-export const S = { ...DEFAULTS, running: false, started: false, done: false, t: 0, lanes: [], pins: [], topPad: 0, dirty: true };
+export const S = { ...DEFAULTS, running: false, started: false, done: false, t: 0, lanes: [], pins: [], topPad: 0, rate: SPEED, dirty: true };
 
 const $ = id => document.getElementById(id);
 const body = document.body;
@@ -25,7 +25,7 @@ function ui() {
   $('btnChute').disabled = $('mChute').disabled = !canChute();
   $('btnChute').textContent = S.sub === 'split' ? 'Tự bung dù ở ' + fmt(Math.min(S.autoH, S.h1 - 50), 0) + ' m' : S.lanes[0]?.deployT != null ? 'ĐÃ BUNG DÙ' : 'BUNG DÙ';
   for (const [id, k] of [['swVec', 'vec'], ['swGraph', 'graph'], ['swSlow', 'slow'], ['swFhl', 'fhl'], ['swSfx', 'sfx']]) $(id).setAttribute('aria-checked', S[k]);
-  body.classList.toggle('noGraph', !S.graph);
+  body.classList.toggle('noGraph', !S.graph); pad();
   const hs = $('hSl'), m1 = S.mode === 1;
   Object.assign(hs, m1 ? { min: S.h1Min, max: S.h1Max, step: S.h1Step } : { min: S.h2Min, max: S.h2Max, step: S.h2Step }); hs.value = m1 ? S.h1 : S.h2;
   $('hOut').textContent = fmt(m1 ? S.h1 : S.h2, 0) + ' m';
@@ -56,7 +56,8 @@ function stepOnce() {
   for (const L of S.lanes) forces(L, S.t);
   ui();
 }
-function setSb(open) { body.classList.toggle('sbClosed', !open); S.topPad = open ? 0 : 54; S.dirty = true; }
+const pad = () => { S.topPad = body.classList.contains('sbClosed') || !S.graph ? 54 : 0; };
+function setSb(open) { body.classList.toggle('sbClosed', !open); pad(); S.dirty = true; }
 
 /* ---------- gắn sự kiện ---------- */
 for (const sel of [$('selA'), $('selB')]) sel.innerHTML = Object.entries(OBJ).map(([k, o]) => `<option value="${k}">${o.short}</option>`).join('');
@@ -81,6 +82,8 @@ $('sSl').oninput = e => { S.area = +e.target.value; reset(); };
 $('aSl').oninput = e => { S.autoH = +e.target.value; reset(); };
 $('pinBtn').onclick = () => { pin(); ui(); };
 $('pinClr').onclick = () => { S.pins = []; ui(); };
+$('gClose').onclick = () => { S.graph = false; setBig(false); ui(); };
+$('gOpen').onclick = () => { S.graph = true; ui(); };
 $('bigBtn').onclick = () => setBig(!$('gcard').classList.contains('big'));
 $('sbClose').onclick = () => setSb(false); $('sbOpen').onclick = () => setSb(true);
 $('stage').addEventListener('pointerdown', () => { if (isShort() && !body.classList.contains('sbClosed')) setSb(false); });
@@ -104,8 +107,8 @@ let last = performance.now(), acc = 0;
 function frame(nowMs) {
   const fd = Math.min(MAX_FRAME_DT, (nowMs - last) / 1000); last = nowMs;
   if (S.running) {
-    acc += fd * (S.slow ? SLOW : 1); let n = 0;
-    while (acc >= DT && S.running && n < 40) { if (step()) ui(); acc -= DT; n++; }
+    S.rate = S.slow ? SLOW : SPEED; acc += fd * S.rate; let n = 0;
+    while (acc >= DT && S.running && n < 80) { if (step()) ui(); acc -= DT; n++; }
     sfxWind(S.lanes.reduce((m, l) => Math.max(m, l.v), 0));
     if (canChute() !== !$('btnChute').disabled) ui();
     S.dirty = true;

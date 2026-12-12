@@ -54,11 +54,12 @@
  <canvas id="cv" aria-label="Vùng mô phỏng"></canvas>
  <button id="sbOpen" class="floating" aria-label="Mở bảng điều khiển">☰ Điều khiển</button>
  <div id="pill" class="floating"></div>
+ <button id="gOpen" aria-label="Mở đồ thị">Đồ thị &lt;</button>
  <div id="mini" class="floating"><button class="big primary" id="mPlay">▶ Thả</button><button class="big chute" id="mChute">BUNG DÙ</button><button class="big" id="mReset" aria-label="Đặt lại">↺</button></div>
 </section>
 
 <aside id="gcard" class="card" aria-label="Đồ thị">
- <div class="gbar"><button data-tab="v">v(t)</button><button data-tab="f">F(t)</button><button data-tab="a">a(t)</button><span class="sp"></span><button id="pinBtn" title="Ghim đường hiện tại để so sánh">Ghim</button><button id="pinClr" class="hid" aria-label="Xóa ghim">✕</button><button id="bigBtn" aria-label="Phóng to đồ thị" title="Phóng to">⤢</button></div>
+ <div class="gbar"><button id="gClose" aria-label="Thu gọn đồ thị" title="Thu gọn">&gt;</button><button data-tab="v">v(t)</button><button data-tab="f">F(t)</button><button data-tab="a">a(t)</button><span class="sp"></span><button id="pinBtn" title="Ghim đường hiện tại để so sánh">Ghim</button><button id="pinClr" class="hid" aria-label="Xóa ghim">✕</button><button id="bigBtn" aria-label="Phóng to đồ thị" title="Phóng to">⤢</button></div>
  <div id="gwrap"><canvas id="gc" aria-label="Đồ thị theo thời gian"></canvas></div>
  <div id="legend"></div>
 </aside>

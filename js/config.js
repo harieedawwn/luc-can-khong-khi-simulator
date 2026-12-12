@@ -8,7 +8,11 @@ export const MAX_FRAME_DT = 0.05;
 export const TAU_OPEN = 3.0;     // thời gian mở tán dù (s)
 export const CD_CANOPY = 1.4;    // C_D tán dù tròn ⇒ C_D·A = 1,4·S
 export const CDA_CRATE = 0.378;  // C_D·A kiện hàng chưa mở dù (m²)
-export const SLOW = 0.25;        // hệ số làm chậm
+export const SLOW = 0.25;        // tốc độ khi bật «Làm chậm» (so với thời gian thực)
+export const SPEED = 1.5;        // tốc độ phát mặc định (1 = thời gian thực); t hiển thị vẫn là thời gian vật lí
+
+// Vệt gió: độ đậm tối đa, v (m/s) đạt độ đậm tối đa, số vệt, thời gian nhạt dần (s)
+export const WIND = { alpha: 0.2, vFull: 20, count: 10, fade: 0.45 };
 
 export const FF = '"Be Vietnam Pro","Segoe UI",Roboto,"Noto Sans",Arial,sans-serif';
 
@@ -31,7 +35,7 @@ export const OBJ = {
 // Giá trị mặc định khi mở trang
 export const DEFAULTS = {
   mode: 1, sub: 'split', env: 'air',
-  h1: 1500, h1Min: 500, h1Max: 2000, h1Step: 50,
+  h1: 1000, h1Min: 500, h1Max: 2000, h1Step: 50,
   h2: 20, h2Min: 5, h2Max: 100, h2Step: 1, h2Balls: 50,   // h2Balls: cặp chỉ có bi
   autoH: 600, m: 50, area: 18.0,
   A: 'ball', B: 'flat',

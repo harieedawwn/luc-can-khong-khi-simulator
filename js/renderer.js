@@ -1,13 +1,13 @@
 // Vẽ Canvas 2D khung mô phỏng: trời, mây, kiện hàng + tán dù, 4 vật chế độ 2, nhún tiếp đất,
 // vectơ lực, thước độ cao, chú thích khi dừng. Mọi vùng đều cắt bằng ctx.clip() (chống Force Dark).
-import { G, C, FF, LAND, clamp, hash, fmt, fmtV, fmtF, vghOf } from './config.js';
+import { G, C, FF, LAND, WIND, clamp, hash, fmt, fmtV, fmtF, vghOf } from './config.js';
 import { S } from './main.js';
 import { cdaAt } from './physics.js';
 
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const now = () => performance.now() / 1000;
-let W = 0, H = 0;
+let W = 0, H = 0, lastDraw = 0, fdt = 0;
 
 /* ---------- canvas & chữ có mũi tên vectơ ---------- */
 export function fit(c) {
@@ -146,13 +146,17 @@ function laneScene(L, r, k, fs) {
     ctx.fillStyle = C.grass; ctx.fillRect(r.x, cm.ground, r.w, r.y + r.h - cm.ground);
     ctx.fillStyle = C.grassTop; ctx.fillRect(r.x, cm.ground, r.w, 3);
   }
-  // vệt gió lướt ngược lên theo đúng v(t)
-  if (!(S.mode === 2 && S.env === 'vac') && !L.landed && L.v > 0.3) {
-    const len = clamp(L.v * cm.ppm * 0.12, 8, r.h * 0.22), al = 0.12 + 0.3 * Math.min(1, L.v / 25), cx = r.x + r.w / 2, os = objSize(L, r);
-    ctx.strokeStyle = `rgba(70,115,160,${al})`; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    for (let i = 0; i < 14; i++) {
+  // vệt gió lướt ngược lên theo v(t); nhạt dần mượt khi vật dừng/chạm đất
+  const tgt = !(S.mode === 2 && S.env === 'vac') && !L.landed ? L.v : 0;
+  if (L.wv == null) { L.wv = tgt; L.ws = 0; }
+  if (S.running || L.landed) { L.wv += (tgt - L.wv) * (1 - Math.exp(-fdt / WIND.fade)); L.ws += L.wv * cm.ppm * fdt * S.rate; }
+  const al = WIND.alpha * Math.min(1, L.wv / WIND.vFull);
+  if (al > 0.004) {
+    const len = clamp(L.wv * cm.ppm * 0.1, 6, r.h * 0.18), cx = r.x + r.w / 2, os = objSize(L, r);
+    ctx.strokeStyle = `rgba(70,115,160,${al})`; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    for (let i = 0; i < WIND.count; i++) {
       const x = r.x + (0.06 + 0.88 * hash(i + k * 31)) * r.w; if (Math.abs(x - cx) < os * 0.9) continue;
-      const y = r.y + r.h - (((hash(i + 70) * r.h + L.dist * cm.ppm * 1.15) % r.h + r.h) % r.h); if (y > cm.ground - 4) continue;
+      const y = r.y + r.h - (((hash(i + 70) * r.h + L.ws) % r.h + r.h) % r.h); if (y > cm.ground - 4) continue;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + len); ctx.stroke();
     }
   }
@@ -436,6 +440,7 @@ function drawRuler(r, fs) {
 
 /* ---------- toàn khung ---------- */
 export function drawStage() {
+  const tn = now(); fdt = Math.min(0.05, tn - (lastDraw || tn)); lastDraw = tn;
   [W, H] = fit(cv); if (W < 10 || H < 10) return;
   ctx.clearRect(0, 0, W, H);
   const lay = layout(), fs = fsBase(), paused = S.started && !S.running;
@@ -456,4 +461,4 @@ export function drawStage() {
   const R = lay.ruler; ctx.save(); ctx.beginPath(); ctx.rect(R.x, R.y, R.w, R.h); ctx.clip(); drawRuler(R, fs); ctx.restore();
 }
 /** Còn hoạt ảnh tiếp đất đang chạy? (để vòng lặp vẽ tiếp khi mô phỏng đã dừng) */
-export const animating = () => S.lanes.some(l => l.landed && now() - l.landWall < Math.max(LAND.dust, LAND.canopyFold) + 0.1);
+export const animating = () => S.lanes.some(l => l.landed && (now() - l.landWall < Math.max(LAND.dust, LAND.canopyFold) + 0.1 || l.wv > 0.05));
