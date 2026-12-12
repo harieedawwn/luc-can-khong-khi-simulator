@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<title>Thí nghiệm mô phỏng lực cản không khí</title>
+<meta name="description" content="Mô phỏng lực cản không khí – Vật lí 10 (Kết nối tri thức), Bài 10 & Bài 19: thả dù và so sánh vật rơi trong không khí / chân không.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+<div id="app">
+<header><h1>THÍ NGHIỆM MÔ PHỎNG LỰC CẢN KHÔNG KHÍ</h1><div class="school">TRƯỜNG THPT TRẦN QUỐC TOẢN (ĐỒNG THÁP)</div></header>
+<main>
+<aside id="sb" class="card" aria-label="Bảng điều khiển">
+ <div class="sbhead"><span>Điều khiển</span><button class="icon" id="sbClose" aria-label="Thu gọn bảng điều khiển" title="Thu gọn">&lt;</button></div>
+ <section class="grp">
+  <div class="tabs"><button data-mode="1">1. Thả dù</button><button data-mode="2">2. So sánh vật rơi</button></div>
+  <div class="seg" id="segSub"><button data-sub="single">Thả đơn</button><button data-sub="split">Song song</button></div>
+  <div class="seg hid" id="segEnv"><button data-env="air">Không khí</button><button data-env="vac">Chân không</button></div>
+  <div class="pair hid" id="pairRow"><label>Vật A<select id="selA"></select></label><label>Vật B<select id="selB"></select></label></div>
+ </section>
+ <section class="grp">
+  <button class="big primary" id="btnPlay">▶ Thả</button>
+  <button class="big hid" id="btnStep">&gt;| +0,1 s</button>
+  <button class="big chute" id="btnChute">BUNG DÙ</button>
+  <button class="big" id="btnReset">↺ Đặt lại</button>
+ </section>
+ <section class="grp">
+  <button class="sw" role="switch" id="swVec" aria-checked="true">Vector lực<i></i></button>
+  <button class="sw" role="switch" id="swGraph" aria-checked="true">Đồ thị<i></i></button>
+  <button class="sw" role="switch" id="swSlow" aria-checked="false">Làm chậm 0,25×<i></i></button>
+ </section>
+ <section class="grp">
+  <label class="sl" for="hSl"><span>Độ cao thả h</span><output id="hOut"></output></label>
+  <input type="range" id="hSl">
+  <div class="hint" id="hint"></div>
+ </section>
+ <details id="more"><summary>Mở rộng ▾</summary>
+  <div class="grp">
+   <div id="xM"><label class="sl" for="mSl"><span>Khối lượng m</span><output id="mOut"></output></label><input type="range" id="mSl" min="20" max="100" step="1"></div>
+   <div id="xS"><label class="sl" for="sSl"><span>Diện tích tán dù S</span><output id="sOut"></output></label><input type="range" id="sSl" min="8" max="30" step="0.2"><div class="hint">C<sub>D</sub> = 1,4 ⇒ C<sub>D</sub>A = 1,4·S</div></div>
+   <div id="xH"><label class="sl" for="aSl"><span>Độ cao tự động bung dù</span><output id="aOut"></output></label><input type="range" id="aSl" min="200" max="1200" step="50"></div>
+   <button class="sw" role="switch" id="swFhl" aria-checked="false"><span>Hiện vector hợp lực <span class="vec">F<sub>hl</sub></span></span><i></i></button>
+   <button class="sw" role="switch" id="swSfx" aria-checked="false">Âm thanh hiệu ứng (gió/bung dù)<i></i></button>
+  </div>
+ </details>
+</aside>
+
+<section id="stage">
+ <canvas id="cv" aria-label="Vùng mô phỏng"></canvas>
+ <button id="sbOpen" class="floating" aria-label="Mở bảng điều khiển">☰ Điều khiển</button>
+ <div id="pill" class="floating"></div>
+ <div id="mini" class="floating"><button class="big primary" id="mPlay">▶ Thả</button><button class="big chute" id="mChute">BUNG DÙ</button><button class="big" id="mReset" aria-label="Đặt lại">↺</button></div>
+</section>
+
+<aside id="gcard" class="card" aria-label="Đồ thị">
+ <div class="gbar"><button data-tab="v">v(t)</button><button data-tab="f">F(t)</button><button data-tab="a">a(t)</button><span class="sp"></span><button id="pinBtn" title="Ghim đường hiện tại để so sánh">Ghim</button><button id="pinClr" class="hid" aria-label="Xóa ghim">✕</button><button id="bigBtn" aria-label="Phóng to đồ thị" title="Phóng to">⤢</button></div>
+ <div id="gwrap"><canvas id="gc" aria-label="Đồ thị theo thời gian"></canvas></div>
+ <div id="legend"></div>
+</aside>
+</main>
+</div>
+<button id="fsBtn" aria-label="Toàn màn hình" title="Toàn màn hình"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<div id="dlg" class="hid"><div class="card"><div>Xem toàn màn hình?</div><div class="row2"><button class="big primary" id="dYes">Có</button><button class="big" id="dNo">Không</button></div></div></div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
